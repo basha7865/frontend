@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Learning Ridge Structures: adaptive CNN‑Based Local Orientation & Frequency Estimation</title>
+  <meta name="description" content="Homepage for the project ‘Learning Ridge Structures: adaptive CNN‑Based Local Orientation & Frequency Estimation for Fingerprints’. Responsive layout with a lightweight interactive demo (client‑side mock)." />
+  <style>
+    /* --- CSS Reset (trimmed) --- */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; height: 100%; }
+    img, svg, video, canvas { display: block; max-width: 100%; height: auto; }
+    button, input, select, textarea { font: inherit; }
+
+    /* --- Design Tokens --- */
+    :root{
+      --bg: #0b0f17;         /* page background */
+      --panel: #0f1522;      /* card background */
+      --panel-2: #131a2a;    /* alt card */
+      --text: #e6eaf2;       /* primary text */
+      --muted: #9fb0d1;      /* secondary text */
+      --brand: #5dd1ff;      /* accent */
+      --brand-2: #6ef3c0;    /* secondary accent */
+      --ring: rgba(109, 217, 255, .35);
+      --shadow: 0 10px 30px rgba(0,0,0,.35);
+      --radius: 18px;
+      --radius-lg: 26px;
+      --gap: 18px;
+      --edge: clamp(16px, 4vw, 40px);
+      --maxw: 1200px;
+    }
+
+    body{ background: radial-gradient(1200px 600px at 80% -10%, rgba(109,217,255,0.08), transparent 60%),
+                         radial-gradient(900px 500px at -10% 20%, rgba(110,243,192,0.07), transparent 60%),
+                         var(--bg);
+          color: var(--text);
+          font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, "Helvetica Neue", Arial, "Noto Sans", "Apple Color Emoji", "Segoe UI Emoji";
+          line-height: 1.45;
+    }
+
+    a{ color: var(--brand); text-decoration: none; }
+    a:hover{ text-decoration: underline; }
+
+    /* --- Layout helpers --- */
+    .container{ width: min(100% - 2*var(--edge), var(--maxw)); margin-inline: auto; }
+    .grid{ display: grid; gap: var(--gap); }
+    .section{ padding: clamp(48px, 8vw, 96px) 0; }
+
+    /* --- Header / Nav --- */
+    header{ position: sticky; top: 0; z-index: 50; backdrop-filter: blur(10px);
+            background: linear-gradient(180deg, rgba(10,14,23,.8), rgba(10,14,23,.55)); border-bottom: 1px solid rgba(255,255,255,.06); }
+    .nav{ display:flex; align-items:center; justify-content:space-between; padding: 14px 0; }
+    .brand{ display:flex; gap:10px; align-items:center; font-weight:700; letter-spacing:.3px; }
+    .logo{ width:34px; height:34px; border-radius:10px; background:
+           conic-gradient(from 180deg, var(--brand), var(--brand-2), #a0b3ff, var(--brand));
+           box-shadow: 0 0 0 3px rgba(93,209,255,.15), inset 0 0 20px rgba(255,255,255,.18);
+    }
+    .navlinks{ display:flex; gap: 18px; align-items:center; }
+    .navlinks a{ color: var(--muted); padding: 8px 10px; border-radius: 10px; }
+    .navlinks a:hover{ color: var(--text); background: rgba(255,255,255,.04); }
+    .menu-btn{ display:none; background:none; border:1px solid rgba(255,255,255,.15); color:var(--text); border-radius:12px; padding:8px 10px; }
+
+    @media (max-width: 880px){
+      .menu-btn{ display:block }
+      .navlinks{ position: fixed; inset: 62px 16px auto 16px; background: var(--panel);
+                 border: 1px solid rgba(255,255,255,.08); border-radius: 16px; padding: 10px; box-shadow: var(--shadow);
+                 display:none; flex-direction: column; align-items: stretch; }
+      .navlinks a{ padding: 12px 14px; }
+      .navlinks.open{ display:flex }
+    }
+
+    /* --- Hero --- */
+    .hero{ display:grid; grid-template-columns: 1.2fr .8fr; gap: clamp(20px, 6vw, 40px); align-items:center; }
+    .kicker{ color: var(--brand-2); font-weight:700; text-transform:uppercase; letter-spacing: .22em; font-size:.78rem; }
+    h1{ font-size: clamp(28px, 4vw, 48px); line-height: 1.15; margin: 10px 0 14px; }
+    .lead{ color: var(--muted); font-size: clamp(15px, 2vw, 18px); max-width: 60ch; }
+    .cta{ display:flex; gap: 12px; margin-top: 18px; flex-wrap: wrap; }
+    .btn{ padding: 12px 16px; border-radius: 14px; border: 1px solid rgba(255,255,255,.12); background: linear-gradient(180deg, rgba(255,255,255,.08), rgba(255,255,255,.02)); color: var(--text); cursor: pointer; }
+    .btn.primary{ background: linear-gradient(180deg, rgba(93,209,255,.35), rgba(93,209,255,.15)); border-color: rgba(93,209,255,.45); box-shadow: 0 8px 24px var(--ring); }
+    .btn:hover{ transform: translateY(-1px); }
+
+    .hero-card{ background: radial-gradient(600px 280px at 70% 0%, rgba(93,209,255,.14), transparent 60%), var(--panel);
+                border:1px solid rgba(255,255,255,.08);
+                border-radius: var(--radius-lg); padding: 18px; box-shadow: var(--shadow); }
+
+    .chip{ display:inline-flex; align-items:center; gap:8px; background: rgba(93,209,255,.12); color:#dff6ff; border: 1px solid rgba(93,209,255,.35);
+           padding: 6px 10px; border-radius: 999px; font-size:.85rem; }
+
+    /* --- Feature cards --- */
+    .cards{ grid-template-columns: repeat(4, 1fr); }
+    @media (max-width: 980px){ .cards{ grid-template-columns: 1fr 1fr; } }
+    @media (max-width: 560px){ .hero{ grid-template-columns: 1fr; } .cards{ grid-template-columns: 1fr; } }
+    .card{ background: var(--panel); border:1px solid rgba(255,255,255,.08); border-radius: var(--radius); padding: 16px; box-shadow: var(--shadow); }
+    .card h3{ margin: 10px 0 6px; font-size: 1.05rem; }
+    .card p{ color: var(--muted); font-size:.95rem; }
+    .icon{ width: 28px; height: 28px; }
+    .mono{ font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace; font-size: .92rem; color: #dbe8ff; }
+
+    /* --- Flow (SVG) --- */
+    .flow{ background: var(--panel-2); border:1px solid rgba(255,255,255,.08); border-radius: var(--radius-lg); padding: 18px; }
+    .flow svg{ width:100%; height:auto; }
+
+    /* --- Demo --- */
+    .demo{ display:grid; grid-template-columns: 1.1fr .9fr; gap: var(--gap); align-items:start; }
+    @media (max-width: 980px){ .demo{ grid-template-columns: 1fr; } }
+    .drop{ border: 1.6px dashed rgba(255,255,255,.22); border-radius: var(--radius); padding: 14px; text-align:center; background: rgba(255,255,255,.03); }
+    .drop.drag{ background: rgba(93,209,255,.07); border-color: var(--brand); }
+    .boards{ display:grid; gap: var(--gap); grid-template-columns: 1fr 1fr; }
+    .board{ background: var(--panel); border:1px solid rgba(255,255,255,.08); border-radius: var(--radius); padding: 10px; }
+    .board h4{ display:flex; align-items:center; justify-content:space-between; margin:6px 6px 10px; font-size:.96rem; }
+    canvas.preview{ width:100%; background:#0a0e16; border-radius: 10px; aspect-ratio: 4 / 3; }
+    .statbar{ display:grid; grid-template-columns: repeat(3, 1fr); gap: var(--gap); margin-top: 12px; }
+    .stat{ background: var(--panel); border:1px solid rgba(255,255,255,.08); border-radius: 14px; padding: 12px; text-align:center; }
+    .stat .num{ font-weight: 800; font-size: 1.15rem; }
+    .muted{ color: var(--muted); }
+
+    /* --- Papers --- */
+    .toolbar{ display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-bottom: 12px; }
+    .input{ background: var(--panel); color: var(--text); border:1px solid rgba(255,255,255,.14); border-radius: 12px; padding: 10px 12px; min-width: 220px; }
+    .paper-grid{ grid-template-columns: repeat(3, 1fr); }
+    @media (max-width: 1000px){ .paper-grid{ grid-template-columns: 1fr 1fr; } }
+    @media (max-width: 560px){ .paper-grid{ grid-template-columns: 1fr; } }
+    .paper{ background: var(--panel); border:1px solid rgba(255,255,255,.08); border-radius: var(--radius); padding: 14px; display:grid; gap:8px; }
+    .badge{ display:inline-block; padding: 4px 8px; border:1px solid rgba(255,255,255,.18); border-radius: 999px; font-size: .8rem; color: var(--muted); }
+
+    footer{ border-top: 1px solid rgba(255,255,255,.08); padding: 26px 0 60px; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container nav">
+      <div class="brand" aria-label="Project logo and title">
+        <div class="logo" aria-hidden="true"></div>
+        <span>AdaptiveCNN‑Fingerprint</span>
+      </div>
+      <nav>
+        <button class="menu-btn" id="menuBtn" aria-expanded="false" aria-controls="menuLinks">Menu ▾</button>
+        <div class="navlinks" id="menuLinks">
+          <a href="#overview">Overview</a>
+          <a href="#method">Method</a>
+          <a href="#demo">Demo</a>
+          <a href="#results">Results</a>
+          <a href="#papers">Related Works</a>
+          <a href="#contact">Contact</a>
+        </div>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <!-- HERO -->
+    <section class="section">
+      <div class="container hero">
+        <div>
+          <div class="kicker">Fingerprints · Orientation · Frequency</div>
+          <h1>Learning Ridge Structures: <br/> adaptive CNN‑Based Local Orientation & Frequency Estimation</h1>
+          <p class="lead">A clean, single‑file homepage for your project. It highlights the pipeline, shows a lightweight client‑side demo (mock visualization), and organizes references—no external libraries, fully responsive.</p>
+          <div class="cta">
+            <a class="btn primary" href="#demo">Try the Demo</a>
+            <a class="btn" href="#papers">Explore Related Works</a>
+          </div>
+          <p class="mono" style="margin-top:16px">L<sub>total</sub> = α·L<sub>orientation</sub> + β·L<sub>frequency</sub> + γ·L<sub>triplet</sub> + δ·L<sub>reconstruction</sub></p>
+        </div>
+
+        <div class="hero-card">
+          <span class="chip" title="This is a static mock of the output layers">CNN Heads · Orientation ⟂ Frequency</span>
+          <div class="grid" style="margin-top:12px; grid-template-columns: 1fr 1fr; gap: 12px;">
+            <div class="card">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M4 4h16v16H4z" opacity=".2"/><path d="M6 18L18 6M6 12l6-6M12 18l6-6"/></svg>
+              <h3>Orientation Map</h3>
+              <p>Local ridge tangent estimation using adaptive receptive fields and phase‑consistent constraints.</p>
+            </div>
+            <div class="card">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="12" cy="12" r="9" opacity=".2"/><path d="M3 12h18M12 3v18"/></svg>
+              <h3>Frequency Map</h3>
+              <p>Ridge spacing estimation robust to noise, scars, and partials via adaptive CNN heads.</p>
+            </div>
+            <div class="card">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M5 7h14M5 12h10M5 17h6"/></svg>
+              <h3>Triplet Loss</h3>
+              <p>Anchor‑positive‑negative training to stabilize local descriptors across sensors and sessions.</p>
+            </div>
+            <div class="card">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="3" ry="3" opacity=".2"/><path d="M8 9h8M8 13h6"/></svg>
+              <h3>Reconstruction</h3>
+              <p>Auxiliary ridge‑consistency loss encourages coherent orientation–frequency pairs.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- OVERVIEW / METHOD -->
+    <section class="section" id="overview">
+      <div class="container">
+        <h2 style="margin:0 0 10px">Overview</h2>
+        <p class="muted">We estimate two coupled fields—orientation θ(x,y) and frequency f(x,y)—using an adaptive CNN with dual heads. The model leverages ridge‑structure priors, triplet supervision of patch embeddings, and a light reconstruction head to improve stability in low‑quality regions.</p>
+      </div>
+    </section>
+
+    <section class="section" id="method">
+      <div class="container flow">
+        <h2 style="margin: 0 0 14px">Pipeline</h2>
+        <svg viewBox="0 0 1200 320" role="img" aria-label="Method pipeline diagram">
+          <defs>
+            <linearGradient id="g1" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#5dd1ff" stop-opacity="0.7"/>
+              <stop offset="100%" stop-color="#6ef3c0" stop-opacity="0.7"/>
+            </linearGradient>
+            <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+              <feDropShadow dx="0" dy="0" stdDeviation="6" flood-color="#5dd1ff" flood-opacity="0.35"/>
+            </filter>
+          </defs>
+          <!-- Nodes -->
+          <g fill="#131a2a" stroke="url(#g1)" stroke-width="2" filter="url(#glow)">
+            <rect x="30" y="80" width="180" height="80" rx="14"/>
+            <rect x="260" y="80" width="220" height="80" rx="14"/>
+            <rect x="540" y="40" width="220" height="80" rx="14"/>
+            <rect x="540" y="160" width="220" height="80" rx="14"/>
+            <rect x="820" y="80" width="200" height="80" rx="14"/>
+            <rect x="1040" y="80" width="130" height="80" rx="14"/>
+          </g>
+          <!-- Labels -->
+          <g fill="#e6eaf2" font-family="inherit" font-size="16">
+            <text x="50" y="129">Raw Fingerprint</text>
+            <text x="50" y="149">Image</text>
+            <text x="280" y="118">Preprocessing</text>
+            <text x="280" y="138">(normalize · ROI · enhance)</text>
+            <text x="560" y="78">Head A: Orientation θ(x,y)</text>
+            <text x="560" y="198">Head B: Frequency f(x,y)</text>
+            <text x="840" y="118">Reconstruction Loss</text>
+            <text x="1060" y="118">Outputs</text>
+          </g>
+          <!-- Arrows -->
+          <g stroke="#6ef3c0" stroke-width="2" marker-end="url(#arrow)">
+            <defs>
+              <marker id="arrow" markerWidth="10" markerHeight="10" refX="5" refY="3" orient="auto" markerUnits="strokeWidth">
+                <path d="M0,0 L0,6 L6,3 z" fill="#6ef3c0"/>
+              </marker>
+            </defs>
+            <line x1="210" y1="120" x2="260" y2="120"/>
+            <line x1="480" y1="120" x2="540" y2="80"/>
+            <line x1="480" y1="120" x2="540" y2="200"/>
+            <line x1="760" y1="80" x2="820" y2="120"/>
+            <line x1="760" y1="200" x2="820" y2="120"/>
+            <line x1="1020" y1="120" x2="1040" y2="120"/>
+          </g>
+        </svg>
+      </div>
+    </section>
+
+    <!-- DEMO (client-side mock) -->
+    <section class="section" id="demo">
+      <div class="container demo">
+        <div>
+          <h2 style="margin:0 0 10px">Interactive Demo (Mock)</h2>
+          <p class="muted">Upload a fingerprint image. The <em>client‑only</em> visualization simulates orientation and frequency maps. Replace this with your model’s API when ready.</p>
+
+          <div class="drop" id="drop">
+            <input id="file" type="file" accept="image/*" style="display:none" />
+            <p>Drag & drop image here or <button class="btn" id="pick">Browse</button></p>
+            <small class="muted">PNG/JPG recommended · Data stays in your browser</small>
+          </div>
+
+          <div class="statbar">
+            <div class="stat"><div class="num" id="statFreq">—</div><div class="muted">Mean Frequency (px/cycle)</div></div>
+            <div class="stat"><div class="num" id="statConf">—</div><div class="muted">Orientation Confidence</div></div>
+            <div class="stat"><div class="num" id="statTime">—</div><div class="muted">Process Time (ms)</div></div>
+          </div>
+
+          <div class="cta" style="margin-top:14px">
+            <button class="btn primary" id="runOrientation">Run Orientation</button>
+            <button class="btn" id="runFrequency">Run Frequency</button>
+            <button class="btn" id="reset">Reset</button>
+          </div>
+        </div>
+
+        <div class="boards">
+          <div class="board">
+            <h4>Input Preview <span class="muted" id="inSize">—</span></h4>
+            <canvas class="preview" id="inCanvas" width="640" height="480" aria-label="input image canvas"></canvas>
+          </div>
+          <div class="board">
+            <h4>Output Visualization <span class="muted" id="outLabel">—</span></h4>
+            <canvas class="preview" id="outCanvas" width="640" height="480" aria-label="output map canvas"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- RESULTS -->
+    <section class="section" id="results">
+      <div class="container">
+        <h2 style="margin:0 0 10px">Results Snapshot</h2>
+        <div class="grid cards">
+          <div class="card">
+            <h3>Phase Consistency ↑</h3>
+            <p class="muted">Improved stability of θ(x,y) around singularities and low‑contrast regions using adaptive windows.</p>
+          </div>
+          <div class="card">
+            <h3>Noise Robustness ↑</h3>
+            <p class="muted">Frequency estimates f(x,y) remain stable on smudged or partial prints via dual‑head supervision.</p>
+          </div>
+          <div class="card">
+            <h3>Generalization ↑</h3>
+            <p class="muted">Triplet loss on patch embeddings mitigates sensor/domain shift across datasets.</p>
+          </div>
+          <div class="card">
+            <h3>Lightweight Runtime ↓</h3>
+            <p class="muted">Single forward pass for θ & f with optional reconstruction branch keeps latency low.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- RELATED WORKS -->
+    <section class="section" id="papers">
+      <div class="container">
+        <h2 style="margin:0 0 10px">Related Works</h2>
+        <div class="toolbar">
+          <input class="input" id="searchPapers" placeholder="Filter by keyword (e.g., orientation, Gabor, CNN)" />
+          <span class="badge">θ · f · triplet · reconstruction</span>
+        </div>
+        <div class="grid paper-grid" id="paperList" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <!-- CONTACT -->
+    <section class="section" id="contact">
+      <div class="container">
+        <h2 style="margin:0 0 10px">Contact</h2>
+        <p class="muted">Have questions or want to collaborate? Add your lab email or a form endpoint here.</p>
+        <div class="cta">
+          <a class="btn" href="mailto:research@example.edu">research@example.edu</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container">
+      <div style="display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap; align-items:center">
+        <span>© <span id="year"></span> AdaptiveCNN‑Fingerprint · MIT License</span>
+        <span class="muted">Built with semantic HTML, modern CSS, and vanilla JS</span>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    // ======= Utilities =======
+    const $ = (sel, par=document) => par.querySelector(sel);
+    const $$ = (sel, par=document) => Array.from(par.querySelectorAll(sel));
+
+    // ======= Nav (mobile) =======
+    const menuBtn = $('#menuBtn');
+    const menuLinks = $('#menuLinks');
+    menuBtn.addEventListener('click', () => {
+      const open = menuLinks.classList.toggle('open');
+      menuBtn.setAttribute('aria-expanded', String(open));
+    });
+    // Close nav when link clicked on mobile
+    $$('#menuLinks a').forEach(a => a.addEventListener('click', ()=>{
+      menuLinks.classList.remove('open');
+      menuBtn.setAttribute('aria-expanded', 'false');
+    }));
+
+    // ======= Footer year =======
+    $('#year').textContent = new Date().getFullYear();
+
+    // ======= Demo: image handling =======
+    const fileInput = $('#file');
+    const drop = $('#drop');
+    const inCanvas = $('#inCanvas');
+    const outCanvas = $('#outCanvas');
+    const inCtx = inCanvas.getContext('2d');
+    const outCtx = outCanvas.getContext('2d');
+    const inSize = $('#inSize');
+    const outLabel = $('#outLabel');
+    const statFreq = $('#statFreq');
+    const statConf = $('#statConf');
+    const statTime = $('#statTime');
+
+    const pickBtn = $('#pick');
+    const runOrientation = $('#runOrientation');
+    const runFrequency = $('#runFrequency');
+    const resetBtn = $('#reset');
+
+    function clearCanvases(){
+      inCtx.clearRect(0,0,inCanvas.width,inCanvas.height);
+      outCtx.clearRect(0,0,outCanvas.width,outCanvas.height);
+      outLabel.textContent = '—';
+      inSize.textContent = '—';
+      statFreq.textContent = '—';
+      statConf.textContent = '—';
+      statTime.textContent = '—';
+    }
+    clearCanvases();
+
+    pickBtn.addEventListener('click', ()=> fileInput.click());
+
+    ;['dragenter','dragover'].forEach(evt=>drop.addEventListener(evt, e=>{ e.preventDefault(); drop.classList.add('drag'); }));
+    ;['dragleave','drop'].forEach(evt=>drop.addEventListener(evt, e=>{ e.preventDefault(); drop.classList.remove('drag'); }));
+
+    drop.addEventListener('drop', e=>{
+      const f = e.dataTransfer.files?.[0]; if(f) handleFile(f);
+    });
+    fileInput.addEventListener('change', e=>{
+      const f = e.target.files?.[0]; if(f) handleFile(f);
+    });
+
+    function handleFile(file){
+      const img = new Image();
+      img.onload = () => {
+        // Fit image into input canvas preserving aspect ratio
+        const r = Math.min(inCanvas.width / img.width, inCanvas.height / img.height);
+        const w = Math.round(img.width * r), h = Math.round(img.height * r);
+        const x = Math.floor((inCanvas.width - w)/2), y = Math.floor((inCanvas.height - h)/2);
+        inCtx.clearRect(0,0,inCanvas.width,inCanvas.height);
+        inCtx.drawImage(img, x, y, w, h);
+        inSize.textContent = `${img.width}×${img.height}`;
+      };
+      img.src = URL.createObjectURL(file);
+    }
+
+    // ======= Demo: simulated maps =======
+    function simulateOrientation(ctx){
+      const t0 = performance.now();
+      const {width, height} = ctx.canvas;
+      ctx.clearRect(0,0,width,height);
+      // Draw faux orientation field: grid lines rotated per-cell
+      const cell = 24;
+      for(let y=0; y<height; y+=cell){
+        for(let x=0; x<width; x+=cell){
+          const cx=x+cell/2, cy=y+cell/2;
+          const ang = (Math.sin(x*0.02)+Math.cos(y*0.018))*Math.PI/2; // pseudo‑structure
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.rotate(ang);
+          ctx.globalAlpha = 0.8;
+          ctx.strokeStyle = 'rgba(109, 217, 255, 0.8)';
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          for(let k=-4;k<=4;k++){
+            ctx.moveTo(-cell/2, k*2);
+            ctx.lineTo(cell/2, k*2);
+          }
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+      outLabel.textContent = 'Orientation θ(x,y) (mock)';
+      const t = Math.round(performance.now()-t0);
+      statConf.textContent = (0.75 + Math.random()*0.2).toFixed(2);
+      statTime.textContent = t;
+    }
+
+    function simulateFrequency(ctx){
+      const t0 = performance.now();
+      const {width, height} = ctx.canvas;
+      ctx.clearRect(0,0,width,height);
+      const cell = 22;
+      for(let y=0; y<height; y+=cell){
+        for(let x=0; x<width; x+=cell){
+          const v = (Math.sin(x*0.05)+Math.cos(y*0.04)+2)/4; // 0..1
+          const pxPerCycle = 5 + v*8; // 5..13 px/cycle
+          // Draw concentric lines representing local spacing
+          ctx.save();
+          ctx.translate(x+cell/2, y+cell/2);
+          ctx.strokeStyle = 'rgba(110,243,192,0.85)';
+          ctx.lineWidth = 1;
+          for(let r=2; r<cell/2; r+=pxPerCycle/2){
+            ctx.beginPath(); ctx.arc(0,0,r,0,Math.PI*2); ctx.stroke();
+          }
+          ctx.restore();
+        }
+      }
+      outLabel.textContent = 'Frequency f(x,y) (mock)';
+      const t = Math.round(performance.now()-t0);
+      const meanFreq = 7 + Math.random()*4; // pseudo reading
+      statFreq.textContent = meanFreq.toFixed(2);
+      statTime.textContent = t;
+    }
+
+    runOrientation.addEventListener('click', ()=> simulateOrientation(outCtx));
+    runFrequency.addEventListener('click', ()=> simulateFrequency(outCtx));
+    resetBtn.addEventListener('click', clearCanvases);
+
+    // ======= Related Works (client list + filter) =======
+    const papers = [
+      { title: 'No Feature Left Behind: Filling the Gap in Fingerprint Frequency Estimation', tags: ['frequency','CNN','ridge'], year: 2023 },
+      { title: 'Learning Ridge Structures: adaptive CNN for Local Orientation & Frequency', tags: ['orientation','frequency','adaptive'], year: 2025 },
+      { title: 'Gabor Filters Revisited for Fingerprint Enhancement', tags: ['Gabor','enhancement','classic'], year: 2002 },
+      { title: 'Phase-Based Orientation Estimation under Noise', tags: ['orientation','phase'], year: 2011 },
+      { title: 'Triplet Loss for Patch-Level Fingerprint Descriptors', tags: ['triplet','descriptor'], year: 2020 },
+      { title: 'Multi-Head Networks for Coupled Field Regression', tags: ['multi-head','regression'], year: 2022 },
+    ];
+
+    const paperList = $('#paperList');
+    const search = $('#searchPapers');
+
+    function renderPapers(filter=''){
+      const q = filter.trim().toLowerCase();
+      paperList.innerHTML = '';
+      papers.filter(p=> !q || p.title.toLowerCase().includes(q) || p.tags.some(t=>t.includes(q)))
+            .forEach(p=>{
+              const el = document.createElement('article');
+              el.className = 'paper';
+              el.innerHTML = `
+                <div style="display:flex; justify-content:space-between; gap:10px; align-items:center">
+                  <strong>${p.title}</strong>
+                  <span class="badge">${p.year}</span>
+                </div>
+                <div class="muted">${p.tags.map(t=>`#${t}`).join(' ')}</div>
+                <div>
+                  <a class="btn" style="padding:8px 10px" href="#" aria-disabled="true" onclick="return false">Abstract</a>
+                  <a class="btn" style="padding:8px 10px" href="#" aria-disabled="true" onclick="return false">PDF</a>
+                </div>`;
+              paperList.appendChild(el);
+            });
+      if (!paperList.children.length){
+        const empty = document.createElement('div');
+        empty.className = 'muted';
+        empty.textContent = 'No matches—try a different keyword.';
+        paperList.appendChild(empty);
+      }
+    }
+    renderPapers();
+    search.addEventListener('input', e=> renderPapers(e.target.value));
+
+    // Smooth scroll for internal anchors (accessible fallback preserved)
+    $$('a[href^="#"]').forEach(a=>{
+      a.addEventListener('click', (e)=>{
+        const id = a.getAttribute('href').slice(1);
+        const sec = document.getElementById(id);
+        if(sec){ e.preventDefault(); sec.scrollIntoView({behavior:'smooth', block:'start'}); }
+      });
+    });
+  </script>
+</body>
+</html>
